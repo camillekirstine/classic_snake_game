@@ -1,0 +1,97 @@
+
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  
+  html,
+  body {
+    height: 100%;
+    background-color: #1b2b1b; /* dark LCD background */
+    font-family: "Courier New", monospace;
+    color: #9ad05b;
+    overflow: hidden;
+  }
+  
+  /* Score Display */
+  .score {
+    color: #9ad05b;
+    font-size: 2rem;
+    font-weight: bold;
+    text-align: center;
+    margin-top: 10px;
+    text-shadow: 0 0 2px #5f8f3d;
+  }
+  
+  /* Game Screen */
+  .stage {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background-color: #0c160c;
+    border: 4px solid #2d3e2d;
+    box-shadow: inset 0 0 6px #000;
+  }
+  
+  /* LCD grid overlay */
+  .stage::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(#1e2e1e 1px, transparent 1px),
+      linear-gradient(90deg, #1e2e1e 1px, transparent 1px);
+    background-size: 8px 8px;
+    opacity: 0.06;
+    pointer-events: none;
+  }
+  
+  /* Tiles */
+  .tile {
+    position: absolute;
+    background-color: #203520;
+    transition: none;
+  }
+  
+  /* Snake */
+  .tile.snake {
+    background-color: #9ad05b;
+  }
+  
+  .tile.snake.head {
+    background-color: #b6e07a;
+  }
+  
+  /* Food */
+  .tile.food {
+    background-color: #587b2b;
+    animation: blink 0.6s infinite alternate;
+  }
+  
+  @keyframes blink {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0.5;
+    }
+  }
+  
+  /* Optional pressed/path visuals */
+  .tile.pressed {
+    background-color: #162616;
+  }
+  
+  .tile.path {
+    background-color: #243624;
+  }
+  
+  /* Responsive score */
+  @media (max-width: 600px) {
+    .score {
+      font-size: 1.5rem;
+    }
+  }
+  
