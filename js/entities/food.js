@@ -32,6 +32,11 @@
     const newTile = empty[g.util.randInt(0, empty.length - 1)];
     this.tile.col = newTile.x;
     this.tile.row = newTile.y;
+
+    // "Nom" sound when new food spawns
+    if (this.parentState.isRunning && this.parentState.soundEnabled && g.audio?.beep) {
+      g.audio.beep({ freq: 720, duration: 0.05 });
+    }
   };
 
   g.Food.prototype.updateDimensions = function () {

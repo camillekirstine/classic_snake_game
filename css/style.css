@@ -1,78 +1,122 @@
-/* ---------- Global Reset ---------- */
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
+/* =============== Global Reset =============== */
+* { box-sizing: border-box; margin: 0; padding: 0; }
 
-html,
-body {
+html, body {
   height: 100%;
   background-color: #1b2b1b;
-  font-family: "Courier New", monospace;
   color: #9ad05b;
   overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
 }
 
-/* ---------- Retro Pixel Font ---------- */
+/* Pixel font */
 @import url("https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap");
 
-body,
-.overlay,
-.hud,
-.score,
-.highscore-list,
-.name-entry,
-button,
-h1,
-h2,
-h3,
-p {
+body, .overlay, .hud, .score, .highscore-list, .name-entry, button, h1, h2, h3, p {
   font-family: "Press Start 2P", "Courier New", monospace;
   image-rendering: pixelated;
   text-transform: uppercase;
   letter-spacing: 1px;
 }
 
-/* ---------- HUD (Score + High Score) ---------- */
+/* =============== Layering =============== */
+:root {
+  /* spacings scale a bit with viewport */
+  --title-top: 10px;
+  --hud-top: clamp(44px, 6vh, 84px);
+  --hud-gap: clamp(16px, 3vw, 30px);
+  --footer-bottom: clamp(6px, 2vh, 14px);
+  --hud-font: clamp(0.7rem, 1.2vw, 1.1rem);
+  --title-font: clamp(1.1rem, 2.4vw, 1.6rem);
+}
+
+/* =============== Title =============== */
+.title-header {
+  position: absolute;
+  top: var(--title-top);
+  left: 50%;
+  transform: translateX(-50%);
+  color: #b6e07a;
+  font-size: var(--title-font);
+  letter-spacing: 2px;
+  text-shadow: 0 0 6px #5f8f3d;
+  z-index: 60;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+.title-header.active { opacity: 1; }
+
+/* =============== HUD (Score / Highscore / Sound) =============== */
 .hud {
   position: absolute;
-  top: 0;
+  top: var(--hud-top);
   left: 50%;
-  transform: translate(-50%, 0);
+  transform: translateX(-50%);
   display: flex;
-  gap: 20px;
+  gap: var(--hud-gap);
   justify-content: center;
   align-items: center;
   color: #9ad05b;
-  font-size: 1rem;
+  font-size: var(--hud-font);
   text-shadow: 0 0 2px #5f8f3d;
-  z-index: 5;
+  z-index: 50;
   opacity: 0;
-  pointer-events: none;
-  padding-top: 6px;
-  transition: opacity 0.4s ease;
+  transition: opacity 0.4s ease, transform 0.4s ease;
+  pointer-events: none; /* prevent overlays from blocking specific items */
 }
-
 .hud.active {
-  animation: hudSlideIn 0.5s cubic-bezier(0.25, 1, 0.5, 1) forwards;
   opacity: 1;
+  transform: translateX(-50%) translateY(0);
+  pointer-events: auto;
 }
 
 .hud-item {
-  background-color: rgba(12, 22, 12, 0.9);
-  padding: 10px 14px;
+  background-color: rgba(12,22,12,0.9);
+  padding: clamp(6px, 0.8vw, 12px) clamp(8px, 1.2vw, 14px);
   border: 2px solid #2d3e2d;
   border-radius: 4px;
   box-shadow: inset 0 0 4px #0a140a;
+  font-size: 1em;
+  line-height: 1;
+  text-align: center;
 }
 
-/* ---------- Stage ---------- */
+/* Sound toggle as a real button */
+.sound-toggle {
+  position: relative;
+  z-index: 100; /* stays above overlays */
+  background-color: #0c160c;
+  color: #9ad05b;
+  border: 2px solid #2d3e2d;
+  cursor: pointer;
+  transition: all 0.12s ease;
+  box-shadow: 0 0 4px #0a140a, inset 0 0 4px #0a140a;
+}
+.sound-toggle:hover {
+  background-color: #162616;
+  color: #b6e07a;
+  text-shadow: 0 0 4px #9ad05b;
+}
+.sound-toggle:active {
+  background-color: #203520;
+  transform: translateY(1px);
+  box-shadow: inset 0 0 6px #5f8f3d;
+}
+.sound-toggle.off {
+  color: #4f7142;
+  text-shadow: none;
+  opacity: 0.85;
+}
+
+/* =============== Stage =============== */
 .stage {
   position: absolute;
   top: 50%;
   left: 50%;
+  /* keep perfectly centered; JS handles size; this margin brings it visually closer to HUD */
   transform: translate(-50%, -50%) scale(1);
+  margin-top: clamp(6px, 1vh, 14px);
   background-color: #0c160c;
   border: 4px solid #2d3e2d;
   box-shadow: inset 0 0 6px #000;
@@ -81,364 +125,225 @@ p {
   filter: contrast(1.05) saturate(1.1);
   border-radius: 6px;
   overflow: hidden;
-  margin-top: -10px;
-  z-index: 1;
+  z-index: 10;
 }
 
-/* LCD grid overlay (subtle) */
+/* Subtle LCD grid overlay */
 .stage::before {
   content: "";
   position: absolute;
   inset: 0;
-  background-image: linear-gradient(#1e2e1e 1px, transparent 1px),
+  background-image:
+    linear-gradient(#1e2e1e 1px, transparent 1px),
     linear-gradient(90deg, #1e2e1e 1px, transparent 1px);
   background-size: 8px 8px;
   opacity: 0.05;
   pointer-events: none;
 }
 
-/* Subtle curvature overlay for CRT look */
+/* Curved CRT feel */
 .stage::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: 12px;
-  background: radial-gradient(
-      ellipse at center,
-      rgba(0, 0, 0, 0) 60%,
-      rgba(0, 0, 0, 0.25) 100%
-    ),
-    linear-gradient(
-      to bottom,
-      rgba(255, 255, 255, 0.05) 0%,
-      rgba(0, 0, 0, 0.2) 100%
-    );
+  background:
+    radial-gradient(ellipse at center, rgba(0,0,0,0) 60%, rgba(0,0,0,0.25) 100%),
+    linear-gradient(to bottom, rgba(255,255,255,0.05) 0%, rgba(0,0,0,0.2) 100%);
   mix-blend-mode: overlay;
   pointer-events: none;
   z-index: 5;
 }
 
-/* ---------- Tiles ---------- */
-.tile {
-  position: absolute;
-  background-color: #203520;
-  transition: none;
-}
+/* =============== Tiles =============== */
+.tile { position: absolute; background-color: #203520; transition: none; }
+.tile.snake { background-color: #9ad05b; }
+.tile.snake.head { background-color: #b6e07a; }
+.tile.food { background-color: #587b2b; animation: blink 0.6s infinite alternate; }
+.tile.pressed { background-color: #162616; }
+.tile.path { background-color: #243624; opacity: 0.8; transition: background-color 0.4s ease, opacity 0.4s ease; }
 
-.tile.snake {
-  background-color: #9ad05b;
+/* Direction arrows */
+.tile.up::after, .tile.down::after, .tile.left::after, .tile.right::after {
+  content: ""; position: absolute; width: 0; height: 0; opacity: 0.35; pointer-events: none; margin: auto;
 }
+.tile.up::after { top: 2px; left: 50%; transform: translateX(-50%);
+  border-left: 3px solid transparent; border-right: 3px solid transparent; border-bottom: 5px solid #9ad05b; }
+.tile.down::after { bottom: 2px; left: 50%; transform: translateX(-50%);
+  border-left: 3px solid transparent; border-right: 3px solid transparent; border-top: 5px solid #9ad05b; }
+.tile.left::after { left: 3px; top: 50%; transform: translateY(-50%);
+  border-top: 3px solid transparent; border-bottom: 3px solid transparent; border-right: 5px solid #9ad05b; }
+.tile.right::after { right: 3px; top: 50%; transform: translateY(-50%);
+  border-top: 3px solid transparent; border-bottom: 3px solid transparent; border-left: 5px solid #9ad05b; }
 
-.tile.snake.head {
-  background-color: #b6e07a;
-}
+@keyframes blink { from { opacity: 1; } to { opacity: 0.5; } }
 
-.tile.food {
-  background-color: #587b2b;
-  animation: blink 0.6s infinite alternate;
-}
-
-.tile.pressed {
-  background-color: #162616;
-}
-
-.tile.path {
-  background-color: #243624;
-  opacity: 0.8;
-  transition: background-color 0.4s ease, opacity 0.4s ease;
-}
-
-/* Directional arrows */
-.tile.up::after,
-.tile.down::after,
-.tile.left::after,
-.tile.right::after {
-  content: "";
-  position: absolute;
-  width: 0;
-  height: 0;
-  opacity: 0.35;
-  pointer-events: none;
-  margin: auto;
-}
-
-.tile.up::after {
-  top: 2px;
-  left: 50%;
-  transform: translateX(-50%);
-  border-left: 3px solid transparent;
-  border-right: 3px solid transparent;
-  border-bottom: 5px solid #9ad05b;
-}
-.tile.down::after {
-  bottom: 2px;
-  left: 50%;
-  transform: translateX(-50%);
-  border-left: 3px solid transparent;
-  border-right: 3px solid transparent;
-  border-top: 5px solid #9ad05b;
-}
-.tile.left::after {
-  left: 3px;
-  top: 50%;
-  transform: translateY(-50%);
-  border-top: 3px solid transparent;
-  border-bottom: 3px solid transparent;
-  border-right: 5px solid #9ad05b;
-}
-.tile.right::after {
-  right: 3px;
-  top: 50%;
-  transform: translateY(-50%);
-  border-top: 3px solid transparent;
-  border-bottom: 3px solid transparent;
-  border-left: 5px solid #9ad05b;
-}
-
-/* ---------- Blinking Food ---------- */
-@keyframes blink {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0.5;
-  }
-}
-
-/* ---------- Overlays ---------- */
+/* =============== Overlays (Start / Game Over) =============== */
 .overlay {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
+  inset: 0;
   background-color: #0c160c;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  color: #9ad05b;
-  text-align: center;
-  z-index: 10;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  color: #9ad05b; text-align: center;
+  z-index: 20;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.3s ease;
 }
+.overlay.active { opacity: 1; pointer-events: all; }
 
-.overlay.active {
-  opacity: 1;
-  pointer-events: all;
-}
-
-/* ---------- Text ---------- */
-.overlay h1,
-.overlay h2 {
-  font-size: 2.5rem;
+.overlay h1, .overlay h2 {
+  font-size: clamp(1.6rem, 4.5vw, 2.6rem);
   letter-spacing: 4px;
   text-shadow: 0 0 4px #5f8f3d;
-  margin-bottom: 20px;
+  margin-bottom: clamp(12px, 2.5vh, 20px);
 }
-
 .overlay p {
-  font-size: 1.2rem;
-  margin-bottom: 15px;
+  font-size: clamp(0.9rem, 2.6vw, 1.2rem);
+  margin-bottom: clamp(10px, 2vh, 16px);
 }
 
-/* ---------- Buttons ---------- */
+/* Buttons */
 button {
   background-color: #0c160c;
   color: #9ad05b;
   border: 2px solid #2d3e2d;
   font-family: "Press Start 2P", monospace;
-  font-size: 1rem;
-  padding: 10px 20px;
+  font-size: clamp(0.8rem, 2.8vw, 1rem);
+  padding: clamp(8px, 1.8vh, 12px) clamp(14px, 2.2vw, 20px);
   cursor: pointer;
   text-transform: uppercase;
   transition: background-color 0.2s ease, transform 0.1s ease;
 }
-button:hover {
-  background-color: #162616;
-  transform: scale(1.05);
-}
-button:active {
-  background-color: #203520;
-}
+button:hover { background-color: #162616; transform: scale(1.05); }
+button:active { background-color: #203520; }
 
-/* ---------- Name Entry ---------- */
-.name-entry {
-  display: flex;
-  justify-content: center;
-  margin: 15px 0;
-  font-size: 1.2rem;
-  letter-spacing: 10px;
-}
-.letter {
-  display: inline-block;
-  padding: 5px 10px;
-  border: 2px solid #2d3e2d;
-  color: #9ad05b;
-  background-color: #0c160c;
-  min-width: 40px;
-}
-.letter.active {
-  background-color: #162616;
-  box-shadow: 0 0 6px #5f8f3d;
-}
-@keyframes lcdBlink {
-  0%,
-  60%,
-  100% {
-    opacity: 1;
-  }
-  30% {
-    opacity: 0.35;
-  }
-}
-.blink {
-  animation: lcdBlink 0.8s infinite;
-}
+/* Name entry */
+.name-entry { display: flex; justify-content: center; margin: 15px 0; font-size: clamp(1rem, 3.5vw, 1.2rem); letter-spacing: 10px; }
+.letter { display: inline-block; padding: 5px 10px; border: 2px solid #2d3e2d; color: #9ad05b; background-color: #0c160c; min-width: 40px; }
+.letter.active { background-color: #162616; box-shadow: 0 0 6px #5f8f3d; }
+@keyframes lcdBlink { 0%,60%,100%{opacity:1;} 30%{opacity:.35;} }
+.blink { animation: lcdBlink 0.8s infinite; }
 
-/* ---------- High Score List ---------- */
-.highscore-list {
-  list-style: none;
-  padding: 0;
-  margin: 10px 0 20px 0;
-  text-align: center;
-  font-size: 1rem;
-  color: #9ad05b;
-}
-.highscore-list li {
-  padding: 2px 0;
-  letter-spacing: 2px;
-  text-shadow: 0 0 2px #5f8f3d;
-}
+/* Highscore list */
+.highscore-list { list-style: none; padding: 0; margin: 10px 0 20px 0; text-align: center; font-size: 1rem; color: #9ad05b; }
+.highscore-list li { padding: 2px 0; letter-spacing: 2px; text-shadow: 0 0 2px #5f8f3d; }
 
-/* ---------- CRT Overlay & Scanline Effect ---------- */
+/* =============== CRT Scanlines =============== */
 .crt-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 0;
-  background: repeating-linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 0.15) 0px,
-    rgba(0, 0, 0, 0.15) 1px,
-    rgba(0, 0, 0, 0) 2px
-  );
+  position: absolute; inset: 0;
+  pointer-events: none; z-index: 0;
+  background: repeating-linear-gradient(to bottom, rgba(0,0,0,0.15) 0px, rgba(0,0,0,0.15) 1px, rgba(0,0,0,0) 2px);
   mix-blend-mode: overlay;
   opacity: 0.25;
   animation: crtFlicker 2.5s infinite;
   backdrop-filter: blur(0.3px);
 }
-
 @keyframes crtFlicker {
-  0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% {
-    opacity: 0.25;
-    filter: brightness(1);
-  }
-  20%, 22%, 24%, 55% {
-    opacity: 0.3;
-    filter: brightness(1.05);
-  }
-  50% {
-    opacity: 0.27;
-    filter: brightness(0.95);
-  }
+  0%,19%,21%,23%,25%,54%,56%,100% { opacity: 0.25; filter: brightness(1); }
+  20%,22%,24%,55% { opacity: 0.3; filter: brightness(1.05); }
+  50% { opacity: 0.27; filter: brightness(0.95); }
 }
 
-/* ---------- HUD Slide + Fade-in Animation ---------- */
-@keyframes hudSlideIn {
-  0% {
-    opacity: 0;
-    transform: translate(-50%, -10px);
-    filter: brightness(0.6) blur(0.5px);
-  }
-  60% {
-    opacity: 1;
-    transform: translate(-50%, 3px);
-    filter: brightness(1.15);
-  }
-  100% {
-    opacity: 1;
-    transform: translate(-50%, 0);
-    filter: brightness(1);
-  }
-}
-
-/* ---------- High Score Glow Effect ---------- */
+/* High score glow */
 @keyframes glowPulse {
-  0%, 100% {
-    text-shadow: 0 0 6px #b6e07a, 0 0 12px #9ad05b;
-    color: #b6e07a;
-  }
-  50% {
-    text-shadow: 0 0 2px #9ad05b, 0 0 4px #5f8f3d;
-    color: #9ad05b;
-  }
+  0%,100% { text-shadow: 0 0 6px #b6e07a, 0 0 12px #9ad05b; color: #b6e07a; }
+  50% { text-shadow: 0 0 2px #9ad05b, 0 0 4px #5f8f3d; color: #9ad05b; }
 }
+.highscore.glow { animation: glowPulse 1s ease-in-out infinite; }
 
-.highscore.glow {
-  animation: glowPulse 1s ease-in-out infinite;
-}
-
-/* ---------- Game Title (in-game HUD header) ---------- */
-.title-header {
-  position: absolute;
-  top: 6px;
-  left: 50%;
-  transform: translateX(-50%);
-  color: #b6e07a;
-  font-size: 1.1rem;
-  letter-spacing: 2px;
-  text-shadow: 0 0 4px #5f8f3d;
-  z-index: 6;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.4s ease;
-}
-
-.title-header.active {
-  opacity: 1;
-}
-
-/* ---------- Start Screen Title & Footer ---------- */
+/* =============== Start Screen Title & Subtitle =============== */
 .title-block {
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-bottom: 30px;
+  margin-bottom: clamp(16px, 4vh, 30px);
 }
 
 .game-title {
-  font-size: 2.8rem;
+  font-size: clamp(1.8rem, 6vw, 2.8rem);
   letter-spacing: 4px;
   text-shadow: 0 0 8px #5f8f3d;
   margin-bottom: 10px;
 }
 
-.subtitle {
-  font-size: 0.1rem;
+/* More specific selector prevents overlay h2 from overriding */
+#start-screen .subtitle,
+.title-block .subtitle {
+  font-size: clamp(0.6rem, 2.4vw, 0.9rem);
   color: #89b45a;
   letter-spacing: 1px;
   text-shadow: 0 0 3px #3a572a;
+  font-weight: normal;
+  margin-top: 4px;
 }
 
+/* =============== Power-On / Game-Over Flash =============== */
+.flash-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 90; /* above stage, below HUD/title */
+}
+@keyframes powerOnFlash {
+  0%   { background: radial-gradient(circle at center, #b6e07a 0%, #ffffff 40%, #0c160c 100%); opacity: 1; filter: brightness(2); }
+  50%  { opacity: 0.6; filter: brightness(1.3); }
+  100% { opacity: 0; filter: brightness(1); }
+}
+@keyframes gameOverFlash {
+  0%   { background: rgba(255,0,0,0.4); opacity: 1; }
+  80%  { background: rgba(255,0,0,0.2); opacity: 0.5; }
+  100% { opacity: 0; }
+}
+.flash-overlay.active.poweron { animation: powerOnFlash 0.6s ease-out forwards; }
+.flash-overlay.active.gameover { animation: gameOverFlash 0.4s ease-out forwards; }
 
-/* ---------- Responsive ---------- */
-@media (max-width: 600px) {
-  .hud {
-    gap: 16px;
-    font-size: 0.75rem;
+/* =============== Footer =============== */
+.game-footer {
+  position: absolute;
+  bottom: var(--footer-bottom);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: clamp(0.45rem, 1.4vw, 0.6rem);
+  letter-spacing: 1px;
+  color: #6fa44a;
+  text-shadow: 0 0 3px #2d3e2d;
+  text-align: center;
+  opacity: 0.85;
+  user-select: none;
+  z-index: 40;
+  pointer-events: none;
+}
+.game-footer .author { color: #9ad05b; text-shadow: 0 0 4px #5f8f3d; }
+
+/* =============== Responsive Tweaks =============== */
+/* Small phones / portrait: tighten gaps and move HUD up a touch */
+@media (max-width: 420px), (max-height: 700px) {
+  :root {
+    --hud-top: clamp(38px, 7vh, 64px);
+    --hud-gap: clamp(10px, 4vw, 18px);
   }
-  .overlay h1,
-  .overlay h2 {
-    font-size: 1.8rem;
+  .title-header { font-size: clamp(1rem, 4.2vw, 1.2rem); }
+}
+
+/* Landscape phones: give more breathing room at top; keep center */
+@media (max-height: 480px) and (orientation: landscape) {
+  :root {
+    --hud-top: clamp(26px, 9vh, 48px);
+    --hud-gap: clamp(8px, 2.6vw, 16px);
   }
-  button {
-    font-size: 0.8rem;
-    padding: 8px 16px;
+  .title-header { font-size: clamp(0.9rem, 2.2vw, 1.1rem); }
+}
+
+/* Tablets: slightly increase HUD legibility */
+@media (min-width: 768px) and (min-height: 700px) {
+  :root {
+    --hud-gap: clamp(18px, 2.4vw, 30px);
   }
+}
+
+/* Desktops: keep it tidy; the JS handles stage size perfectly */
+@media (min-width: 1200px) {
+  .title-header { letter-spacing: 3px; }
 }

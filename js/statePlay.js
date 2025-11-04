@@ -13,6 +13,8 @@
       this.hudElem = document.querySelector('.hud');
       this.titleHeader = document.querySelector('.title-header');
       this.stageElem = document.querySelector('.stage');
+      this.flashOverlay = document.querySelector('.flash-overlay');
+      this.soundToggleBtn = document.getElementById('sound-toggle');
       this.startScreen = document.getElementById('start-screen');
       this.gameOverScreen = document.getElementById('game-over-screen');
       this.finalScoreElem = document.querySelector('.final-score');
@@ -34,6 +36,9 @@
       this.isGameOver = false;
       this.isEnteringName = false;
       this.newHighScoreActive = false;
+
+      // 🔊 Sound
+      this.soundEnabled = localStorage.getItem('soundEnabled') !== 'false';
 
       // Dimensions + grid
       this.getDimensions();
@@ -59,8 +64,8 @@
       }
 
       // Hide HUD and title initially
-      if (this.hudElem) this.hudElem.classList.remove('active');
-      if (this.titleHeader) this.titleHeader.classList.remove('active');
+      this.hudElem?.classList.remove('active');
+      this.titleHeader?.classList.remove('active');
 
       // Events
       this._keydownHandler = this.keydown.bind(this);
@@ -70,6 +75,30 @@
 
       if (this.startBtn) this.startBtn.onclick = () => this.startGame();
       if (this.retryBtn) this.retryBtn.onclick = () => this.restartGame();
+
+      // 🎚️ Sound toggle setup
+      if (this.soundToggleBtn) {
+        this.soundToggleBtn.textContent = this.soundEnabled ? 'SOUND: ON' : 'SOUND: OFF';
+        this.soundToggleBtn.classList.toggle('off', !this.soundEnabled);
+
+        this.soundToggleBtn.onclick = () => {
+          this.soundEnabled = !this.soundEnabled;
+          localStorage.setItem('soundEnabled', this.soundEnabled);
+          this.soundToggleBtn.textContent = this.soundEnabled ? 'SOUND: ON' : 'SOUND: OFF';
+          this.soundToggleBtn.classList.toggle('off', !this.soundEnabled);
+
+          // Retro click tone
+          if (g.audio?.beep) {
+            if (this.soundEnabled) {
+              g.audio.beep({ freq: 300, duration: 0.04 });
+              setTimeout(() => g.audio.beep({ freq: 500, duration: 0.04 }), 60);
+            } else {
+              g.audio.beep({ freq: 180, duration: 0.04 });
+              setTimeout(() => g.audio.beep({ freq: 120, duration: 0.04 }), 50);
+            }
+          }
+        };
+      }
     }
 
     /* ---------- Dimensions ---------- */
@@ -83,13 +112,10 @@
     resize() {
       const _this = g.currentState();
       if (!_this) return;
-
       _this.getDimensions();
 
-      // Stage aspect from rows/cols
       _this.stageRatio = _this.rows / _this.cols;
 
-      // Fit stage within active area
       if (_this.activeWidth > _this.activeHeight / _this.stageRatio) {
         _this.stageHeight = _this.activeHeight;
         _this.stageWidth = Math.floor(_this.stageHeight / _this.stageRatio);
@@ -98,19 +124,14 @@
         _this.stageHeight = Math.floor(_this.stageWidth * _this.stageRatio);
       }
 
-      // Tile sizes
       _this.tileWidth = ~~(_this.stageWidth / _this.cols);
       _this.tileHeight = ~~(_this.stageHeight / _this.rows);
-
-      // Spacing same as original
       _this.dimAvg = (_this.activeWidth + _this.activeHeight) / 2;
       _this.spacing = Math.max(1, ~~(_this.dimAvg * 0.0025));
 
-      // Apply stage size
       _this.stageElem.style.width = _this.stageWidth + 'px';
       _this.stageElem.style.height = _this.stageHeight + 'px';
 
-      // Propagate to children
       _this.boardTiles.each('updateDimensions');
       _this.snake?.updateDimensions?.();
       _this.food?.updateDimensions?.();
@@ -149,9 +170,15 @@
       this.startScreen?.classList.remove('active');
       this.gameOverScreen?.classList.remove('active');
 
+      // Power-on flash
+      if (this.flashOverlay) {
+        this.flashOverlay.className = 'flash-overlay active poweron';
+        setTimeout(() => (this.flashOverlay.className = 'flash-overlay'), 700);
+      }
+
       // Fade in HUD + Title
-      if (this.hudElem) this.hudElem.classList.add('active');
-      if (this.titleHeader) this.titleHeader.classList.add('active');
+      this.hudElem?.classList.add('active');
+      this.titleHeader?.classList.add('active');
 
       this.isRunning = true;
       this.isGameOver = false;
@@ -162,7 +189,8 @@
       this.snake = new g.Snake({ parentState: this });
       this.food = new g.Food({ parentState: this });
 
-      g.audio?.beep({ freq: 600, duration: 0.06 });
+      if (this.soundEnabled && g.audio?.beep)
+        g.audio.beep({ freq: 600, duration: 0.06 });
     }
 
     gameOver() {
@@ -170,10 +198,16 @@
       this.isGameOver = true;
       this.lastScore = this.score;
 
+      // Game-over flash
+      if (this.flashOverlay) {
+        this.flashOverlay.className = 'flash-overlay active gameover';
+        setTimeout(() => (this.flashOverlay.className = 'flash-overlay'), 600);
+      }
+
       // Fade out HUD + Title
-      if (this.hudElem) this.hudElem.classList.remove('active');
-      if (this.titleHeader) this.titleHeader.classList.remove('active');
-      if (this.highScoreElem) this.highScoreElem.classList.remove('glow');
+      this.hudElem?.classList.remove('active');
+      this.titleHeader?.classList.remove('active');
+      this.highScoreElem?.classList.remove('glow');
 
       this.loadHighScores();
       const qualifies =
@@ -183,21 +217,19 @@
       if (qualifies) this.enterNameSetup();
       else this.showHighScores();
 
-      g.audio?.beep({ freq: 220, duration: 0.15 });
+      if (this.soundEnabled && g.audio?.beep)
+        g.audio.beep({ freq: 220, duration: 0.15 });
     }
 
     restartGame() {
-      console.log('🔄 Restarting game...');
-      g.audio?.beep({ freq: 500, duration: 0.1 });
-      if (this.gameOverScreen) this.gameOverScreen.classList.remove('active');
+      if (this.soundEnabled && g.audio?.beep)
+        g.audio.beep({ freq: 500, duration: 0.1 });
+      this.gameOverScreen?.classList.remove('active');
 
       g.setState('play');
-
       requestAnimationFrame(() => {
         const newState = g.currentState();
-        if (newState && newState.name === 'play') {
-          newState.startGame();
-        }
+        if (newState && newState.name === 'play') newState.startGame();
       });
     }
 
@@ -241,7 +273,9 @@
 
       this.isEnteringName = false;
       this.showHighScores();
-      g.audio?.beep({ freq: 880, duration: 0.08 });
+
+      if (this.soundEnabled && g.audio?.beep)
+        g.audio.beep({ freq: 880, duration: 0.08 });
     }
 
     showHighScores() {
@@ -275,20 +309,24 @@
         const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
         let idx = alphabet.indexOf(this.nameChars[this.currentLetter]);
 
+        const beep = (freq) => {
+          if (this.soundEnabled && g.audio?.beep) g.audio.beep({ freq, duration: 0.05 });
+        };
+
         if (code === 37) {
           this.currentLetter =
             (this.currentLetter - 1 + this.nameChars.length) % this.nameChars.length;
-          g.audio?.beep({ freq: 500, duration: 0.05 });
+          beep(500);
         } else if (code === 39) {
           this.currentLetter = (this.currentLetter + 1) % this.nameChars.length;
-          g.audio?.beep({ freq: 500, duration: 0.05 });
+          beep(500);
         } else if (code === 38) {
           this.nameChars[this.currentLetter] = alphabet[(idx + 1) % alphabet.length];
-          g.audio?.beep({ freq: 700, duration: 0.05 });
+          beep(700);
         } else if (code === 40) {
           this.nameChars[this.currentLetter] =
             alphabet[(idx - 1 + alphabet.length) % alphabet.length];
-          g.audio?.beep({ freq: 700, duration: 0.05 });
+          beep(700);
         } else if (code === 13) {
           this.confirmName();
           return;
@@ -319,14 +357,15 @@
 
       this.scoreElem.textContent = this.score;
 
-      // Live high score + glow effect
+      // Live high score + glow
       if (this.highScoreElem) {
         const topScore = this.highScores[0]?.score || 0;
         if (this.score > topScore && !this.newHighScoreActive) {
           this.highScoreElem.textContent = this.score;
           this.highScoreElem.classList.add('glow');
           this.newHighScoreActive = true;
-          g.audio?.beep({ freq: 800, duration: 0.1 });
+          if (this.soundEnabled && g.audio?.beep)
+            g.audio.beep({ freq: 800, duration: 0.1 });
         } else if (this.score <= topScore && this.newHighScoreActive) {
           this.highScoreElem.classList.remove('glow');
           this.newHighScoreActive = false;

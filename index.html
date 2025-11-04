@@ -18,18 +18,27 @@
     <div class="hud">
       <div class="hud-item">Score: <span class="score">0</span></div>
       <div class="hud-item">High Score: <span class="highscore">0</span></div>
+      <button class="hud-item sound-toggle" id="sound-toggle" aria-label="Toggle sound">
+        SOUND: ON
+      </button>
     </div>
 
     <!-- Game Stage -->
     <div class="stage"></div>
 
-   
-     
+    <!-- Start up flash -->
+    <div class="flash-overlay"></div>
+
+    <!-- Footer-->
+    <footer class="game-footer">
+      A small digital snack by <span class="author">Camille Kirstine</span>
+    </footer>
+
    <!-- Start Screen -->
     <div id="start-screen" class="overlay active">
       <div class="title-block">
-        <h1 class="game-title" style="font-size: 2.8rem;">SNAKE-ISH</h1>
-        <h2 class="subtitle" style="font-size: 0.8rem;">a digital snack by Camille Kirstine</h2>
+        <h1 class="game-title">SNAKE-ISH</h1>
+        <h2 class="subtitle">a digital snack by Camille Kirstine</h2>
       </div>
       <button id="start-btn">Start Game</button>
     </div>
