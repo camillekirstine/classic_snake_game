@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Snake-ish</title>
+    <title>SNAKE-ISH</title>
     <link rel="stylesheet" href="css/style.css" />
     <!-- Pixel Font -->
     <link
@@ -12,6 +12,8 @@
     />
   </head>
   <body>
+    <div class="title-header">SNAKE-ISH</div>
+
     <!-- HUD -->
     <div class="hud">
       <div class="hud-item">Score: <span class="score">0</span></div>
@@ -21,11 +23,17 @@
     <!-- Game Stage -->
     <div class="stage"></div>
 
-    <!-- Start Screen -->
+   
+     
+   <!-- Start Screen -->
     <div id="start-screen" class="overlay active">
-      <h1>SNAKE-ISH</h1>
+      <div class="title-block">
+        <h1 class="game-title" style="font-size: 2.8rem;">SNAKE-ISH</h1>
+        <h2 class="subtitle" style="font-size: 0.8rem;">a digital snack by Camille Kirstine</h2>
+      </div>
       <button id="start-btn">Start Game</button>
     </div>
+
 
     <!-- Game Over Screen -->
     <div id="game-over-screen" class="overlay">

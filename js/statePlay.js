@@ -11,6 +11,7 @@
       this.scoreElem = document.querySelector('.score');
       this.highScoreElem = document.querySelector('.highscore');
       this.hudElem = document.querySelector('.hud');
+      this.titleHeader = document.querySelector('.title-header');
       this.stageElem = document.querySelector('.stage');
       this.startScreen = document.getElementById('start-screen');
       this.gameOverScreen = document.getElementById('game-over-screen');
@@ -57,8 +58,9 @@
         this.highScoreElem.textContent = this.highScores[0].score;
       }
 
-      // Hide HUD initially
+      // Hide HUD and title initially
       if (this.hudElem) this.hudElem.classList.remove('active');
+      if (this.titleHeader) this.titleHeader.classList.remove('active');
 
       // Events
       this._keydownHandler = this.keydown.bind(this);
@@ -87,7 +89,7 @@
       // Stage aspect from rows/cols
       _this.stageRatio = _this.rows / _this.cols;
 
-      // Fit stage within active area 
+      // Fit stage within active area
       if (_this.activeWidth > _this.activeHeight / _this.stageRatio) {
         _this.stageHeight = _this.activeHeight;
         _this.stageWidth = Math.floor(_this.stageHeight / _this.stageRatio);
@@ -96,7 +98,7 @@
         _this.stageHeight = Math.floor(_this.stageWidth * _this.stageRatio);
       }
 
-      // Tile sizes 
+      // Tile sizes
       _this.tileWidth = ~~(_this.stageWidth / _this.cols);
       _this.tileHeight = ~~(_this.stageHeight / _this.rows);
 
@@ -147,8 +149,9 @@
       this.startScreen?.classList.remove('active');
       this.gameOverScreen?.classList.remove('active');
 
-      // Fade in HUD
+      // Fade in HUD + Title
       if (this.hudElem) this.hudElem.classList.add('active');
+      if (this.titleHeader) this.titleHeader.classList.add('active');
 
       this.isRunning = true;
       this.isGameOver = false;
@@ -167,8 +170,9 @@
       this.isGameOver = true;
       this.lastScore = this.score;
 
-      // Fade out HUD
+      // Fade out HUD + Title
       if (this.hudElem) this.hudElem.classList.remove('active');
+      if (this.titleHeader) this.titleHeader.classList.remove('active');
       if (this.highScoreElem) this.highScoreElem.classList.remove('glow');
 
       this.loadHighScores();
@@ -187,10 +191,8 @@
       g.audio?.beep({ freq: 500, duration: 0.1 });
       if (this.gameOverScreen) this.gameOverScreen.classList.remove('active');
 
-      // Fully reinitialize the play state
       g.setState('play');
 
-      // Wait a moment for init() to finish, then start game automatically
       requestAnimationFrame(() => {
         const newState = g.currentState();
         if (newState && newState.name === 'play') {
@@ -233,7 +235,6 @@
       this.highScores = this.highScores.slice(0, 5);
       this.saveHighScores();
 
-      // Update HUD high score
       if (this.highScoreElem) {
         this.highScoreElem.textContent = this.highScores[0]?.score || 0;
       }

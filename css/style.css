@@ -1,3 +1,4 @@
+/* ---------- Global Reset ---------- */
 * {
   box-sizing: border-box;
   margin: 0;
@@ -13,7 +14,9 @@ body {
   overflow: hidden;
 }
 
-/* ---------- Retro Pixel Text ---------- */
+/* ---------- Retro Pixel Font ---------- */
+@import url("https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap");
+
 body,
 .overlay,
 .hud,
@@ -34,31 +37,34 @@ p {
 /* ---------- HUD (Score + High Score) ---------- */
 .hud {
   position: absolute;
-  top: 10px;
+  top: 0;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translate(-50%, 0);
   display: flex;
-  gap: 40px;
+  gap: 20px;
   justify-content: center;
   align-items: center;
   color: #9ad05b;
-  font-size: 0.9rem;
+  font-size: 1rem;
   text-shadow: 0 0 2px #5f8f3d;
   z-index: 5;
   opacity: 0;
   pointer-events: none;
+  padding-top: 6px;
   transition: opacity 0.4s ease;
 }
 
 .hud.active {
+  animation: hudSlideIn 0.5s cubic-bezier(0.25, 1, 0.5, 1) forwards;
   opacity: 1;
 }
 
 .hud-item {
-  background-color: rgba(12, 22, 12, 0.85);
-  padding: 6px 10px;
+  background-color: rgba(12, 22, 12, 0.9);
+  padding: 10px 14px;
   border: 2px solid #2d3e2d;
   border-radius: 4px;
+  box-shadow: inset 0 0 4px #0a140a;
 }
 
 /* ---------- Stage ---------- */
@@ -66,13 +72,20 @@ p {
   position: absolute;
   top: 50%;
   left: 50%;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) scale(1);
   background-color: #0c160c;
   border: 4px solid #2d3e2d;
   box-shadow: inset 0 0 6px #000;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  filter: contrast(1.05) saturate(1.1);
+  border-radius: 6px;
+  overflow: hidden;
+  margin-top: -10px;
   z-index: 1;
 }
 
+/* LCD grid overlay (subtle) */
 .stage::before {
   content: "";
   position: absolute;
@@ -82,6 +95,27 @@ p {
   background-size: 8px 8px;
   opacity: 0.05;
   pointer-events: none;
+}
+
+/* Subtle curvature overlay for CRT look */
+.stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  background: radial-gradient(
+      ellipse at center,
+      rgba(0, 0, 0, 0) 60%,
+      rgba(0, 0, 0, 0.25) 100%
+    ),
+    linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.05) 0%,
+      rgba(0, 0, 0, 0.2) 100%
+    );
+  mix-blend-mode: overlay;
+  pointer-events: none;
+  z-index: 5;
 }
 
 /* ---------- Tiles ---------- */
@@ -114,7 +148,7 @@ p {
   transition: background-color 0.4s ease, opacity 0.4s ease;
 }
 
-/* ---------- Path Arrows ---------- */
+/* Directional arrows */
 .tile.up::after,
 .tile.down::after,
 .tile.left::after,
@@ -161,6 +195,7 @@ p {
   border-left: 5px solid #9ad05b;
 }
 
+/* ---------- Blinking Food ---------- */
 @keyframes blink {
   from {
     opacity: 1;
@@ -278,28 +313,59 @@ button:active {
   text-shadow: 0 0 2px #5f8f3d;
 }
 
+/* ---------- CRT Overlay & Scanline Effect ---------- */
+.crt-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.15) 0px,
+    rgba(0, 0, 0, 0.15) 1px,
+    rgba(0, 0, 0, 0) 2px
+  );
+  mix-blend-mode: overlay;
+  opacity: 0.25;
+  animation: crtFlicker 2.5s infinite;
+  backdrop-filter: blur(0.3px);
+}
+
+@keyframes crtFlicker {
+  0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% {
+    opacity: 0.25;
+    filter: brightness(1);
+  }
+  20%, 22%, 24%, 55% {
+    opacity: 0.3;
+    filter: brightness(1.05);
+  }
+  50% {
+    opacity: 0.27;
+    filter: brightness(0.95);
+  }
+}
+
 /* ---------- HUD Slide + Fade-in Animation ---------- */
 @keyframes hudSlideIn {
   0% {
     opacity: 0;
-    transform: translate(-50%, -20px);
-    filter: brightness(0.6) blur(1px);
+    transform: translate(-50%, -10px);
+    filter: brightness(0.6) blur(0.5px);
   }
   60% {
     opacity: 1;
-    transform: translate(-50%, 4px);
-    filter: brightness(1.2);
+    transform: translate(-50%, 3px);
+    filter: brightness(1.15);
   }
   100% {
     opacity: 1;
     transform: translate(-50%, 0);
     filter: brightness(1);
   }
-}
-
-/* Fade-in/out is handled by .active toggle */
-.hud.active {
-  animation: hudSlideIn 0.5s cubic-bezier(0.25, 1, 0.5, 1) forwards;
 }
 
 /* ---------- High Score Glow Effect ---------- */
@@ -318,50 +384,54 @@ button:active {
   animation: glowPulse 1s ease-in-out infinite;
 }
 
-/* ---------- CRT Overlay & Scanline Effect ---------- */
-.crt-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
+/* ---------- Game Title (in-game HUD header) ---------- */
+.title-header {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #b6e07a;
+  font-size: 1.1rem;
+  letter-spacing: 2px;
+  text-shadow: 0 0 4px #5f8f3d;
+  z-index: 6;
+  opacity: 0;
   pointer-events: none;
-  z-index: 9999;
-  background: 
-    repeating-linear-gradient(
-      to bottom,
-      rgba(0, 0, 0, 0.15) 0px,
-      rgba(0, 0, 0, 0.15) 1px,
-      rgba(0, 0, 0, 0) 2px
-    );
-  mix-blend-mode: overlay;
-  opacity: 0.25;
-  animation: crtFlicker 2.5s infinite;
+  transition: opacity 0.4s ease;
 }
 
-@keyframes crtFlicker {
-  0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% {
-    opacity: 0.25;
-    filter: brightness(1);
-  }
-  20%, 22%, 24%, 55% {
-    opacity: 0.3;
-    filter: brightness(1.05);
-  }
-  50% {
-    opacity: 0.27;
-    filter: brightness(0.95);
-  }
+.title-header.active {
+  opacity: 1;
 }
 
+/* ---------- Start Screen Title & Footer ---------- */
+.title-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 30px;
+}
 
+.game-title {
+  font-size: 2.8rem;
+  letter-spacing: 4px;
+  text-shadow: 0 0 8px #5f8f3d;
+  margin-bottom: 10px;
+}
+
+.subtitle {
+  font-size: 0.1rem;
+  color: #89b45a;
+  letter-spacing: 1px;
+  text-shadow: 0 0 3px #3a572a;
+}
 
 
 /* ---------- Responsive ---------- */
 @media (max-width: 600px) {
   .hud {
-    gap: 20px;
-    font-size: 0.7rem;
+    gap: 16px;
+    font-size: 0.75rem;
   }
   .overlay h1,
   .overlay h2 {
