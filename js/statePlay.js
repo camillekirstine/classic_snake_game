@@ -1,192 +1,331 @@
 (function () {
-  "use strict";
+  'use strict';
 
-  function StatePlay() {
-    this.name = "play";
-  }
-
-  StatePlay.prototype.init = function () {
-    this.scoreElem = document.querySelector(".score");
-    this.stageElem = document.querySelector(".stage");
-    this.startScreen = document.getElementById("start-screen");
-    this.gameOverScreen = document.getElementById("game-over-screen");
-    this.finalScoreElem = document.querySelector(".final-score");
-    this.startBtn = document.getElementById("start-btn");
-    this.retryBtn = document.getElementById("retry-btn");
-
-    // --- Config ---
-    this.dimLong = 28;
-    this.dimShort = 16;
-    this.padding = 0.25;
-    this.boardTiles = new g.Group();
-    this.keys = {};
-    this.score = 0;
-    this.lastScore = 0; // stores score before game over
-    this.scoreElem.textContent = this.score;
-    this.time = new g.Time();
-
-    this.isRunning = false;
-    this.isGameOver = false;
-
-    // --- Grid setup ---
-    this.getDimensions();
-    this.rows = this.winWidth < this.winHeight ? this.dimLong : this.dimShort;
-    this.cols = this.winWidth < this.winHeight ? this.dimShort : this.dimLong;
-    this.grid = new g.Grid(this.cols, this.rows);
-    this.resize();
-    this.createBoardTiles();
-
-    // --- Event bindings ---
-    this._keydownHandler = this.keydown.bind(this);
-    this._resizeHandler = this.resize.bind(this);
-    window.addEventListener("keydown", this._keydownHandler, false);
-    window.addEventListener("resize", this._resizeHandler, false);
-
-    this.startBtn.onclick = () => this.startGame();
-    this.retryBtn.onclick = () => this.restartGame();
-  };
-
-  StatePlay.prototype.getDimensions = function () {
-    this.winWidth = window.innerWidth;
-    this.winHeight = window.innerHeight;
-    this.activeWidth = this.winWidth - this.winWidth * this.padding;
-    this.activeHeight = this.winHeight - this.winHeight * this.padding;
-  };
-
-  StatePlay.prototype.resize = function () {
-    const _this = g.currentState();
-    _this.getDimensions();
-    _this.stageRatio = _this.rows / _this.cols;
-
-    if (_this.activeWidth > _this.activeHeight / _this.stageRatio) {
-      _this.stageHeight = _this.activeHeight;
-      _this.stageWidth = Math.floor(_this.stageHeight / _this.stageRatio);
-    } else {
-      _this.stageWidth = _this.activeWidth;
-      _this.stageHeight = Math.floor(_this.stageWidth * _this.stageRatio);
+  class StatePlay {
+    constructor() {
+      this.name = 'play';
     }
 
-    _this.tileWidth = Math.floor(_this.stageWidth / _this.cols);
-    _this.tileHeight = Math.floor(_this.stageHeight / _this.rows);
-    _this.stageWidth = _this.tileWidth * _this.cols;
-    _this.stageHeight = _this.tileHeight * _this.rows;
+    init() {
+      // Elements
+      this.scoreElem = document.querySelector('.score');
+      this.stageElem = document.querySelector('.stage');
+      this.startScreen = document.getElementById('start-screen');
+      this.gameOverScreen = document.getElementById('game-over-screen');
+      this.finalScoreElem = document.querySelector('.final-score');
+      this.startBtn = document.getElementById('start-btn');
+      this.retryBtn = document.getElementById('retry-btn');
 
-    _this.stageElem.style.width = _this.stageWidth + "px";
-    _this.stageElem.style.height = _this.stageHeight + "px";
-    _this.dimAvg = (_this.activeWidth + _this.activeHeight) / 2;
-    _this.spacing = Math.max(1, Math.floor(_this.dimAvg * 0.0025));
+      // Config
+      this.dimLong = 28;
+      this.dimShort = 16;
+      this.padding = 0.25;
+      this.boardTiles = new g.Group();
+      this.keys = {};
+      this.score = 0;
+      this.lastScore = 0;
+      this.highScores = [];
+      this.scoreElem.textContent = this.score;
+      this.time = new g.Time();
+      this.isRunning = false;
+      this.isGameOver = false;
+      this.isEnteringName = false;
 
-    _this.boardTiles.each("updateDimensions");
-    _this.snake?.updateDimensions();
-    _this.food?.updateDimensions();
-  };
+      // Dimensions + grid
+      this.getDimensions();
+      if (this.winWidth < this.winHeight) {
+        this.rows = this.dimLong;
+        this.cols = this.dimShort;
+      } else {
+        this.rows = this.dimShort;
+        this.cols = this.dimLong;
+      }
+      this.grid = new g.Grid(this.cols, this.rows);
 
-  StatePlay.prototype.createBoardTiles = function () {
-    for (let y = 0; y < this.rows; y++) {
-      for (let x = 0; x < this.cols; x++) {
-        this.boardTiles.add(
-          new g.BoardTile({
-            parentState: this,
-            col: x,
-            row: y,
-            x: x * this.tileWidth,
-            y: y * this.tileHeight,
-            w: this.tileWidth,
-            h: this.tileHeight,
-          })
-        );
+      // Let layout settle, then size + build tiles (prevents 0 sizes)
+      requestAnimationFrame(() => {
+        this.resize();
+        this.createBoardTiles();
+      });
+
+      // High scores
+      this.loadHighScores();
+      const startList = document.getElementById('start-highscore-list');
+      if (startList) {
+        startList.innerHTML = this.highScores
+          .map((s) => `<li>${s.name} .... ${s.score}</li>`)
+          .join('');
+      }
+
+      // Events
+      this._keydownHandler = this.keydown.bind(this);
+      this._resizeHandler = this.resize.bind(this);
+      window.addEventListener('keydown', this._keydownHandler, false);
+      window.addEventListener('resize', this._resizeHandler, false);
+
+      if (this.startBtn) this.startBtn.onclick = () => this.startGame();
+      if (this.retryBtn) this.retryBtn.onclick = () => this.restartGame();
+    }
+
+    /* ---------- Dimensions ---------- */
+    getDimensions() {
+      this.winWidth = window.innerWidth;
+      this.winHeight = window.innerHeight;
+      this.activeWidth = this.winWidth - this.winWidth * this.padding;
+      this.activeHeight = this.winHeight - this.winHeight * this.padding;
+    }
+
+    resize() {
+      const _this = g.currentState();
+      if (!_this) return;
+
+      _this.getDimensions();
+
+      // Stage aspect from rows/cols
+      _this.stageRatio = _this.rows / _this.cols;
+
+      // Fit stage within active area 
+      if (_this.activeWidth > _this.activeHeight / _this.stageRatio) {
+        _this.stageHeight = _this.activeHeight;
+        _this.stageWidth = Math.floor(_this.stageHeight / _this.stageRatio);
+      } else {
+        _this.stageWidth = _this.activeWidth;
+        _this.stageHeight = Math.floor(_this.stageWidth * _this.stageRatio);
+      }
+
+      // Tile sizes 
+      _this.tileWidth = ~~(_this.stageWidth / _this.cols);
+      _this.tileHeight = ~~(_this.stageHeight / _this.rows);
+
+      // Spacing same as original
+      _this.dimAvg = (_this.activeWidth + _this.activeHeight) / 2;
+      _this.spacing = Math.max(1, ~~(_this.dimAvg * 0.0025));
+
+      // Apply stage size (don’t snap to multiples; keep original feel)
+      _this.stageElem.style.width = _this.stageWidth + 'px';
+      _this.stageElem.style.height = _this.stageHeight + 'px';
+
+      // Propagate to children
+      _this.boardTiles.each('updateDimensions');
+      _this.snake?.updateDimensions?.();
+      _this.food?.updateDimensions?.();
+    }
+
+    createBoardTiles() {
+      for (let y = 0; y < this.rows; y++) {
+        for (let x = 0; x < this.cols; x++) {
+          this.boardTiles.add(
+            new g.BoardTile({
+              parentState: this,
+              col: x,
+              row: y,
+              x: x * this.tileWidth,
+              y: y * this.tileHeight,
+              w: this.tileWidth - this.spacing,
+              h: this.tileHeight - this.spacing,
+            })
+          );
+        }
       }
     }
-  };
 
-  // ------------------- GAME FLOW -------------------
-
-  StatePlay.prototype.startGame = function () {
-    // Hide start overlay and start running
-    this.startScreen.classList.remove("active");
-    this.gameOverScreen.classList.remove("active");
-
-    this.isRunning = true;
-    this.isGameOver = false;
-
-    // Initialize snake and food
-    this.snake = new g.Snake({ parentState: this });
-    this.food = new g.Food({ parentState: this });
-  };
-
-  StatePlay.prototype.gameOver = function () {
-    this.isRunning = false;
-    this.isGameOver = true;
-
-    // Preserve score until retry
-    this.lastScore = this.score;
-    this.finalScoreElem.textContent = "Score: " + this.lastScore;
-
-    this.gameOverScreen.classList.add("active");
-  };
-
-  StatePlay.prototype.restartGame = function () {
-    // Remove overlays
-    this.gameOverScreen.classList.remove("active");
-
-    // Clean up old entities and grid
-    this.stageElem.innerHTML = "";
-    this.boardTiles.empty();
-    this.grid = new g.Grid(this.cols, this.rows);
-
-    // Reset score and update display
-    this.score = 0;
-    this.scoreElem.textContent = this.score;
-
-    // Recreate board and start new game immediately
-    this.createBoardTiles();
-    this.startGame();
-  };
-
-  // ------------------- CONTROLS -------------------
-
-  StatePlay.prototype.keydown = function (e) {
-    if (!this.isRunning) return;
-    e.preventDefault();
-    const code = e.keyCode || e.which;
-    const state = g.currentState();
-
-    if (code === 38 || code === 87) state.keys.up = 1;
-    if (code === 40 || code === 83) state.keys.down = 1;
-    if (code === 39 || code === 68) state.keys.right = 1;
-    if (code === 37 || code === 65) state.keys.left = 1;
-  };
-
-  // ------------------- LOOP -------------------
-
-  StatePlay.prototype.step = function () {
-    if (!this.isRunning || this.isGameOver) return;
-
-    this.boardTiles.each("update");
-    this.boardTiles.each("render");
-    this.snake.update();
-    this.snake.render();
-    this.food.update();
-    this.food.render();
-
-    // Update score during play only
-    this.scoreElem.textContent = this.score;
-
-    // Detect death
-    if (this.snake.deathFlag) {
-      this.gameOver();
+    /* ---------- High Scores ---------- */
+    loadHighScores() {
+      const data = localStorage.getItem('snakeHighScores');
+      this.highScores = data ? JSON.parse(data) : [];
+    }
+    saveHighScores() {
+      localStorage.setItem('snakeHighScores', JSON.stringify(this.highScores));
     }
 
-    this.time.update();
-  };
+    /* ---------- Game Flow ---------- */
+    startGame() {
+      this.startScreen?.classList.remove('active');
+      this.gameOverScreen?.classList.remove('active');
+      this.isRunning = true;
+      this.isGameOver = false;
+      this.score = 0;
+      this.scoreElem.textContent = this.score;
 
-  StatePlay.prototype.exit = function () {
-    window.removeEventListener("keydown", this._keydownHandler, false);
-    window.removeEventListener("resize", this._resizeHandler, false);
-    this.stageElem.innerHTML = "";
-    this.grid.tiles = null;
-    this.time = null;
-  };
+      this.snake = new g.Snake({ parentState: this });
+      this.food = new g.Food({ parentState: this });
+
+      g.audio?.beep({ freq: 600, duration: 0.06 });
+    }
+
+    gameOver() {
+      this.isRunning = false;
+      this.isGameOver = true;
+      this.lastScore = this.score;
+
+      this.loadHighScores();
+      const qualifies =
+        this.highScores.length < 5 ||
+        this.lastScore > (this.highScores[this.highScores.length - 1]?.score || 0);
+
+      if (qualifies) this.enterNameSetup();
+      else this.showHighScores();
+
+      g.audio?.beep({ freq: 220, duration: 0.15 });
+    }
+
+    restartGame() {
+      console.log('🔄 Restarting game...');
+    
+      // Hide Game Over overlay
+      if (this.gameOverScreen) this.gameOverScreen.classList.remove('active');
+    
+      // Reset flags and score
+      this.isRunning = false;
+      this.isGameOver = false;
+      this.score = 0;
+      this.scoreElem.textContent = this.score;
+    
+      // Clear old entities and DOM
+      this.stageElem.innerHTML = '';
+      this.boardTiles.empty();
+    
+      // Reset grid
+      this.grid = new g.Grid(this.cols, this.rows);
+    
+      // Force layout + new tiles with correct context
+      const _this = this;
+    
+      requestAnimationFrame(function () {
+        _this.resize();
+        _this.createBoardTiles();
+    
+        // Wait one frame for DOM paint
+        requestAnimationFrame(function () {
+          console.log('✅ Board recreated:', _this.boardTiles.length, 'tiles');
+          _this.snake = new g.Snake({ parentState: _this });
+          _this.food = new g.Food({ parentState: _this });
+    
+          _this.isRunning = true;
+          _this.isGameOver = false;
+          _this.time = new g.Time();
+    
+          if (g.audio?.beep) g.audio.beep({ freq: 620, duration: 0.08 });
+        });
+      });
+    }
+    
+
+    /* ---------- Retro Name Entry ---------- */
+    enterNameSetup() {
+      this.isEnteringName = true;
+      this.nameChars = ['A', 'A', 'A'];
+      this.currentLetter = 0;
+      this.renderNameEntry();
+    }
+
+    renderNameEntry() {
+      const html = `
+        <h2>NEW HIGH SCORE!</h2>
+        <p>Score: ${this.lastScore}</p>
+        <h3>ENTER YOUR NAME</h3>
+        <div class="name-entry">
+          ${this.nameChars
+            .map(
+              (ch, i) =>
+                `<span class="letter ${i === this.currentLetter ? 'active blink' : ''}">${ch}</span>`
+            )
+            .join('')}
+        </div>
+        <p class="hint">(Use ↑ ↓ ← → to change, Enter to confirm)</p>
+      `;
+      this.gameOverScreen.innerHTML = html;
+      this.gameOverScreen.classList.add('active');
+    }
+
+    confirmName() {
+      const playerName = this.nameChars.join('');
+      this.highScores.push({ name: playerName, score: this.lastScore });
+      this.highScores.sort((a, b) => b.score - a.score);
+      this.highScores = this.highScores.slice(0, 5);
+      this.saveHighScores();
+      this.isEnteringName = false;
+      this.showHighScores();
+      g.audio?.beep({ freq: 880, duration: 0.08 });
+    }
+
+    showHighScores() {
+      let html = `<h2>GAME OVER</h2><p>Score: ${this.lastScore}</p><h3>HIGH SCORES</h3><ul class='highscore-list'>`;
+      this.highScores.forEach((s) => {
+        html += `<li>${s.name} .... ${s.score}</li>`;
+      });
+      html += `</ul><button id='retry-btn'>Retry</button>`;
+      this.gameOverScreen.innerHTML = html;
+      this.gameOverScreen.classList.add('active');
+      const retry = document.getElementById('retry-btn');
+      if (retry) retry.onclick = () => this.restartGame();
+    }
+
+    /* ---------- Controls ---------- */
+    keydown(e) {
+      const code = e.keyCode || e.which;
+
+      if (this.isEnteringName) {
+        e.preventDefault();
+        const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        let idx = alphabet.indexOf(this.nameChars[this.currentLetter]);
+
+        if (code === 37) {
+          this.currentLetter =
+            (this.currentLetter - 1 + this.nameChars.length) % this.nameChars.length;
+          g.audio?.beep({ freq: 500, duration: 0.05 });
+        } else if (code === 39) {
+          this.currentLetter = (this.currentLetter + 1) % this.nameChars.length;
+          g.audio?.beep({ freq: 500, duration: 0.05 });
+        } else if (code === 38) {
+          this.nameChars[this.currentLetter] = alphabet[(idx + 1) % alphabet.length];
+          g.audio?.beep({ freq: 700, duration: 0.05 });
+        } else if (code === 40) {
+          this.nameChars[this.currentLetter] =
+            alphabet[(idx - 1 + alphabet.length) % alphabet.length];
+          g.audio?.beep({ freq: 700, duration: 0.05 });
+        } else if (code === 13) {
+          this.confirmName();
+          return;
+        }
+        this.renderNameEntry();
+        return;
+      }
+
+      if (!this.isRunning) return;
+      e.preventDefault();
+      const state = g.currentState();
+      if (code === 38 || code === 87) state.keys.up = 1;
+      if (code === 40 || code === 83) state.keys.down = 1;
+      if (code === 39 || code === 68) state.keys.right = 1;
+      if (code === 37 || code === 65) state.keys.left = 1;
+    }
+
+    /* ---------- Game Loop ---------- */
+    step() {
+      if (!this.isRunning || this.isGameOver) return;
+
+      this.boardTiles.each('update');
+      this.boardTiles.each('render');
+      this.snake.update();
+      this.snake.render();
+      this.food.update();
+      this.food.render();
+
+      this.scoreElem.textContent = this.score;
+
+      if (this.snake.deathFlag) this.gameOver();
+      this.time.update();
+    }
+
+    exit() {
+      window.removeEventListener('keydown', this._keydownHandler, false);
+      window.removeEventListener('resize', this._resizeHandler, false);
+      this.stageElem.innerHTML = '';
+      this.grid.tiles = null;
+      this.time = null;
+    }
+  }
 
   g.addState(new StatePlay());
 })();

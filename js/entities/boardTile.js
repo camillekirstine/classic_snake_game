@@ -1,71 +1,77 @@
 (function () {
-    'use strict';
-  
-    g.BoardTile = function (opt) {
-      this.parentState = opt.parentState;
-      this.col = opt.col;
-      this.row = opt.row;
-      this.x = opt.x;
-      this.y = opt.y;
-      this.w = opt.w;
-      this.h = opt.h;
-      this.elem = document.createElement('div');
-      this.elem.className = 'tile';
-      this.elem.style.position = 'absolute';
-      this.parentState.stageElem.appendChild(this.elem);
-      this.classes = {
-        pressed: 0,
-        path: 0,
-        up: 0,
-        down: 0,
-        left: 0,
-        right: 0,
-      };
-      this.updateDimensions();
+  'use strict';
+
+  g.BoardTile = function (opt) {
+    this.parentState = opt.parentState;
+    this.col = opt.col;
+    this.row = opt.row;
+    this.x = opt.x;
+    this.y = opt.y;
+    this.z = 0;
+    this.w = opt.w;
+    this.h = opt.h;
+    this.elem = document.createElement('div');
+    this.elem.className = 'tile';
+    this.parentState.stageElem.appendChild(this.elem);
+
+    // Visual state flags
+    this.classes = {
+      pressed: 0,
+      path: 0,
+      up: 0,
+      down: 0,
+      left: 0,
+      right: 0,
     };
+
+    this.updateDimensions();
+  };
+
+  g.BoardTile.prototype.update = function () {
+    // Fade out transient visual classes
+    for (const k in this.classes) {
+      if (this.classes[k] > 0) this.classes[k]--;
+    }
   
-    g.BoardTile.prototype.update = function () {
-      for (var k in this.classes) {
-        if (this.classes[k]) this.classes[k]--;
+    const snakeHead = this.parentState.snake?.tiles?.[0];
+    const foodTile = this.parentState.food?.tile;
+  
+    if (!snakeHead || !foodTile || this.parentState.food.eaten) return;
+  
+    // Mark path direction
+    if (snakeHead.col === foodTile.col) {
+      if (this.col === snakeHead.col) {
+        if (this.row > snakeHead.row && this.row < foodTile.row) this.classes.down = 2;
+        else if (this.row < snakeHead.row && this.row > foodTile.row) this.classes.up = 2;
+        this.classes.path = 2;
       }
-  
-      if (
-        this.parentState.food.tile.col === this.col ||
-        this.parentState.food.tile.row === this.row
-      ) {
-        this.classes.path = 1;
-        this.classes.right =
-          this.col < this.parentState.food.tile.col ? 1 : 0;
-        this.classes.left =
-          this.col > this.parentState.food.tile.col ? 1 : 0;
-        this.classes.up =
-          this.row > this.parentState.food.tile.row ? 1 : 0;
-        this.classes.down =
-          this.row < this.parentState.food.tile.row ? 1 : 0;
-      } else {
-        this.classes.path = 0;
+    } else if (snakeHead.row === foodTile.row) {
+      if (this.row === snakeHead.row) {
+        if (this.col > snakeHead.col && this.col < foodTile.col) this.classes.right = 2;
+        else if (this.col < snakeHead.col && this.col > foodTile.col) this.classes.left = 2;
+        this.classes.path = 2;
       }
+    }
+  };
   
-      if (this.parentState.food.eaten) this.classes.path = 0;
-    };
-  
-    g.BoardTile.prototype.updateDimensions = function () {
-      this.x = this.col * this.parentState.tileWidth;
-      this.y = this.row * this.parentState.tileHeight;
-      this.w = this.parentState.tileWidth - this.parentState.spacing;
-      this.h = this.parentState.tileHeight - this.parentState.spacing;
-      this.elem.style.left = this.x + 'px';
-      this.elem.style.top = this.y + 'px';
-      this.elem.style.width = this.w + 'px';
-      this.elem.style.height = this.h + 'px';
-    };
-  
-    g.BoardTile.prototype.render = function () {
-      let classString = '';
-      for (var k in this.classes) {
-        if (this.classes[k]) classString += k + ' ';
-      }
-      this.elem.className = 'tile ' + classString;
-    };
-  })();
-  
+
+  g.BoardTile.prototype.updateDimensions = function () {
+    this.x = this.col * this.parentState.tileWidth;
+    this.y = this.row * this.parentState.tileHeight;
+    this.w = this.parentState.tileWidth - this.parentState.spacing;
+    this.h = this.parentState.tileHeight - this.parentState.spacing;
+    const e = this.elem.style;
+    e.left = this.x + 'px';
+    e.top = this.y + 'px';
+    e.width = this.w + 'px';
+    e.height = this.h + 'px';
+  };
+
+  g.BoardTile.prototype.render = function () {
+    let classString = 'tile ';
+    for (const k in this.classes) {
+      if (this.classes[k] > 0) classString += k + ' ';
+    }
+    this.elem.className = classString.trim();
+  };
+})();
