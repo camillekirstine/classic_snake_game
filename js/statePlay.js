@@ -9,6 +9,8 @@
     init() {
       // Elements
       this.scoreElem = document.querySelector('.score');
+      this.highScoreElem = document.querySelector('.highscore');
+      this.hudElem = document.querySelector('.hud');
       this.stageElem = document.querySelector('.stage');
       this.startScreen = document.getElementById('start-screen');
       this.gameOverScreen = document.getElementById('game-over-screen');
@@ -30,6 +32,7 @@
       this.isRunning = false;
       this.isGameOver = false;
       this.isEnteringName = false;
+      this.newHighScoreActive = false;
 
       // Dimensions + grid
       this.getDimensions();
@@ -42,7 +45,7 @@
       }
       this.grid = new g.Grid(this.cols, this.rows);
 
-      // Let layout settle, then size + build tiles (prevents 0 sizes)
+      // Let layout settle, then size + build tiles
       requestAnimationFrame(() => {
         this.resize();
         this.createBoardTiles();
@@ -50,12 +53,12 @@
 
       // High scores
       this.loadHighScores();
-      const startList = document.getElementById('start-highscore-list');
-      if (startList) {
-        startList.innerHTML = this.highScores
-          .map((s) => `<li>${s.name} .... ${s.score}</li>`)
-          .join('');
+      if (this.highScoreElem && this.highScores.length > 0) {
+        this.highScoreElem.textContent = this.highScores[0].score;
       }
+
+      // Hide HUD initially
+      if (this.hudElem) this.hudElem.classList.remove('active');
 
       // Events
       this._keydownHandler = this.keydown.bind(this);
@@ -101,7 +104,7 @@
       _this.dimAvg = (_this.activeWidth + _this.activeHeight) / 2;
       _this.spacing = Math.max(1, ~~(_this.dimAvg * 0.0025));
 
-      // Apply stage size (don’t snap to multiples; keep original feel)
+      // Apply stage size
       _this.stageElem.style.width = _this.stageWidth + 'px';
       _this.stageElem.style.height = _this.stageHeight + 'px';
 
@@ -134,6 +137,7 @@
       const data = localStorage.getItem('snakeHighScores');
       this.highScores = data ? JSON.parse(data) : [];
     }
+
     saveHighScores() {
       localStorage.setItem('snakeHighScores', JSON.stringify(this.highScores));
     }
@@ -142,9 +146,14 @@
     startGame() {
       this.startScreen?.classList.remove('active');
       this.gameOverScreen?.classList.remove('active');
+
+      // Fade in HUD
+      if (this.hudElem) this.hudElem.classList.add('active');
+
       this.isRunning = true;
       this.isGameOver = false;
       this.score = 0;
+      this.newHighScoreActive = false;
       this.scoreElem.textContent = this.score;
 
       this.snake = new g.Snake({ parentState: this });
@@ -157,6 +166,10 @@
       this.isRunning = false;
       this.isGameOver = true;
       this.lastScore = this.score;
+
+      // Fade out HUD
+      if (this.hudElem) this.hudElem.classList.remove('active');
+      if (this.highScoreElem) this.highScoreElem.classList.remove('glow');
 
       this.loadHighScores();
       const qualifies =
@@ -171,45 +184,20 @@
 
     restartGame() {
       console.log('🔄 Restarting game...');
-    
-      // Hide Game Over overlay
+      g.audio?.beep({ freq: 500, duration: 0.1 });
       if (this.gameOverScreen) this.gameOverScreen.classList.remove('active');
-    
-      // Reset flags and score
-      this.isRunning = false;
-      this.isGameOver = false;
-      this.score = 0;
-      this.scoreElem.textContent = this.score;
-    
-      // Clear old entities and DOM
-      this.stageElem.innerHTML = '';
-      this.boardTiles.empty();
-    
-      // Reset grid
-      this.grid = new g.Grid(this.cols, this.rows);
-    
-      // Force layout + new tiles with correct context
-      const _this = this;
-    
-      requestAnimationFrame(function () {
-        _this.resize();
-        _this.createBoardTiles();
-    
-        // Wait one frame for DOM paint
-        requestAnimationFrame(function () {
-          console.log('✅ Board recreated:', _this.boardTiles.length, 'tiles');
-          _this.snake = new g.Snake({ parentState: _this });
-          _this.food = new g.Food({ parentState: _this });
-    
-          _this.isRunning = true;
-          _this.isGameOver = false;
-          _this.time = new g.Time();
-    
-          if (g.audio?.beep) g.audio.beep({ freq: 620, duration: 0.08 });
-        });
+
+      // Fully reinitialize the play state
+      g.setState('play');
+
+      // Wait a moment for init() to finish, then start game automatically
+      requestAnimationFrame(() => {
+        const newState = g.currentState();
+        if (newState && newState.name === 'play') {
+          newState.startGame();
+        }
       });
     }
-    
 
     /* ---------- Retro Name Entry ---------- */
     enterNameSetup() {
@@ -244,19 +232,35 @@
       this.highScores.sort((a, b) => b.score - a.score);
       this.highScores = this.highScores.slice(0, 5);
       this.saveHighScores();
+
+      // Update HUD high score
+      if (this.highScoreElem) {
+        this.highScoreElem.textContent = this.highScores[0]?.score || 0;
+      }
+
       this.isEnteringName = false;
       this.showHighScores();
       g.audio?.beep({ freq: 880, duration: 0.08 });
     }
 
     showHighScores() {
-      let html = `<h2>GAME OVER</h2><p>Score: ${this.lastScore}</p><h3>HIGH SCORES</h3><ul class='highscore-list'>`;
+      let html = `
+        <h2>GAME OVER</h2>
+        <p>Score: ${this.lastScore}</p>
+        <h3>HIGH SCORES</h3>
+        <ul class='highscore-list'>
+      `;
       this.highScores.forEach((s) => {
         html += `<li>${s.name} .... ${s.score}</li>`;
       });
-      html += `</ul><button id='retry-btn'>Retry</button>`;
+      html += `
+        </ul>
+        <button id='retry-btn'>Retry</button>
+      `;
+
       this.gameOverScreen.innerHTML = html;
       this.gameOverScreen.classList.add('active');
+
       const retry = document.getElementById('retry-btn');
       if (retry) retry.onclick = () => this.restartGame();
     }
@@ -313,6 +317,20 @@
       this.food.render();
 
       this.scoreElem.textContent = this.score;
+
+      // Live high score + glow effect
+      if (this.highScoreElem) {
+        const topScore = this.highScores[0]?.score || 0;
+        if (this.score > topScore && !this.newHighScoreActive) {
+          this.highScoreElem.textContent = this.score;
+          this.highScoreElem.classList.add('glow');
+          this.newHighScoreActive = true;
+          g.audio?.beep({ freq: 800, duration: 0.1 });
+        } else if (this.score <= topScore && this.newHighScoreActive) {
+          this.highScoreElem.classList.remove('glow');
+          this.newHighScoreActive = false;
+        }
+      }
 
       if (this.snake.deathFlag) this.gameOver();
       this.time.update();

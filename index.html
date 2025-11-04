@@ -3,27 +3,38 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Snake – Like the good old days</title>
+    <title>Snake-ish</title>
     <link rel="stylesheet" href="css/style.css" />
+    <!-- Pixel Font -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap"
+      rel="stylesheet"
+    />
   </head>
   <body>
-    <div class="score">0</div>
+    <!-- HUD -->
+    <div class="hud">
+      <div class="hud-item">Score: <span class="score">0</span></div>
+      <div class="hud-item">High Score: <span class="highscore">0</span></div>
+    </div>
+
+    <!-- Game Stage -->
     <div class="stage"></div>
 
-     
-     <div id="start-screen" class="overlay active">
-      <h1>SNAKE</h1>
+    <!-- Start Screen -->
+    <div id="start-screen" class="overlay active">
+      <h1>SNAKE-ISH</h1>
       <button id="start-btn">Start Game</button>
     </div>
 
-   
+    <!-- Game Over Screen -->
     <div id="game-over-screen" class="overlay">
       <h2>GAME OVER</h2>
       <p class="final-score"></p>
       <button id="retry-btn">Retry</button>
     </div>
 
-
+    <!-- Scripts -->
     <script src="js/polyfill.js"></script>
     <script src="js/utils.js"></script>
     <script src="js/core.js"></script>
@@ -37,5 +48,8 @@
 
     <script src="js/statePlay.js"></script>
     <script src="js/main.js"></script>
+
+    <div class="crt-overlay"></div>
+
   </body>
 </html>

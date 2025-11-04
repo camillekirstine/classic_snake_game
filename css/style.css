@@ -7,23 +7,61 @@
 html,
 body {
   height: 100%;
-  background-color: #1b2b1b; /* dark LCD background */
+  background-color: #1b2b1b;
   font-family: "Courier New", monospace;
   color: #9ad05b;
   overflow: hidden;
 }
 
-/* Score */
-.score {
-  color: #9ad05b;
-  font-size: 2rem;
-  font-weight: bold;
-  text-align: center;
-  margin-top: 10px;
-  text-shadow: 0 0 2px #5f8f3d;
+/* ---------- Retro Pixel Text ---------- */
+body,
+.overlay,
+.hud,
+.score,
+.highscore-list,
+.name-entry,
+button,
+h1,
+h2,
+h3,
+p {
+  font-family: "Press Start 2P", "Courier New", monospace;
+  image-rendering: pixelated;
+  text-transform: uppercase;
+  letter-spacing: 1px;
 }
 
-/* Stage */
+/* ---------- HUD (Score + High Score) ---------- */
+.hud {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 40px;
+  justify-content: center;
+  align-items: center;
+  color: #9ad05b;
+  font-size: 0.9rem;
+  text-shadow: 0 0 2px #5f8f3d;
+  z-index: 5;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+.hud.active {
+  opacity: 1;
+}
+
+.hud-item {
+  background-color: rgba(12, 22, 12, 0.85);
+  padding: 6px 10px;
+  border: 2px solid #2d3e2d;
+  border-radius: 4px;
+}
+
+/* ---------- Stage ---------- */
 .stage {
   position: absolute;
   top: 50%;
@@ -33,10 +71,8 @@ body {
   border: 4px solid #2d3e2d;
   box-shadow: inset 0 0 6px #000;
   z-index: 1;
-  /* no min-size here: let JS sizing decide, like original */
 }
 
-/* LCD grid overlay (subtle) */
 .stage::before {
   content: "";
   position: absolute;
@@ -48,7 +84,7 @@ body {
   pointer-events: none;
 }
 
-/* Tiles — no default width/height so inline JS sizing rules */
+/* ---------- Tiles ---------- */
 .tile {
   position: absolute;
   background-color: #203520;
@@ -69,7 +105,7 @@ body {
 }
 
 .tile.pressed {
-  background-color: #162616; 
+  background-color: #162616;
 }
 
 .tile.path {
@@ -78,7 +114,7 @@ body {
   transition: background-color 0.4s ease, opacity 0.4s ease;
 }
 
-/* Directional path arrows */
+/* ---------- Path Arrows ---------- */
 .tile.up::after,
 .tile.down::after,
 .tile.left::after,
@@ -93,56 +129,61 @@ body {
 }
 
 .tile.up::after {
-  top: 2px; left: 50%;
+  top: 2px;
+  left: 50%;
   transform: translateX(-50%);
   border-left: 3px solid transparent;
   border-right: 3px solid transparent;
   border-bottom: 5px solid #9ad05b;
 }
 .tile.down::after {
-  bottom: 2px; left: 50%;
+  bottom: 2px;
+  left: 50%;
   transform: translateX(-50%);
   border-left: 3px solid transparent;
   border-right: 3px solid transparent;
   border-top: 5px solid #9ad05b;
 }
 .tile.left::after {
-  left: 3px; top: 50%;
+  left: 3px;
+  top: 50%;
   transform: translateY(-50%);
   border-top: 3px solid transparent;
   border-bottom: 3px solid transparent;
   border-right: 5px solid #9ad05b;
 }
 .tile.right::after {
-  right: 3px; top: 50%;
+  right: 3px;
+  top: 50%;
   transform: translateY(-50%);
   border-top: 3px solid transparent;
   border-bottom: 3px solid transparent;
   border-left: 5px solid #9ad05b;
 }
 
-
-
 @keyframes blink {
-  from { opacity: 1; }
-  to { opacity: 0.5; }
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.5;
+  }
 }
 
-/* Overlays */
+/* ---------- Overlays ---------- */
 .overlay {
   position: absolute;
   top: 0;
   left: 0;
   width: 100%;
   height: 100%;
-  background-color: #0c160c; /* solid to avoid tinting stage */
+  background-color: #0c160c;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
   color: #9ad05b;
   text-align: center;
-  font-family: "Courier New", monospace;
   z-index: 10;
   opacity: 0;
   pointer-events: none;
@@ -154,41 +195,46 @@ body {
   pointer-events: all;
 }
 
-/* Text */
+/* ---------- Text ---------- */
 .overlay h1,
 .overlay h2 {
-  font-size: 3rem;
+  font-size: 2.5rem;
   letter-spacing: 4px;
   text-shadow: 0 0 4px #5f8f3d;
   margin-bottom: 20px;
 }
 
 .overlay p {
-  font-size: 1.5rem;
+  font-size: 1.2rem;
   margin-bottom: 15px;
 }
 
-/* Buttons */
+/* ---------- Buttons ---------- */
 button {
   background-color: #0c160c;
   color: #9ad05b;
   border: 2px solid #2d3e2d;
-  font-family: "Courier New", monospace;
-  font-size: 1.2rem;
+  font-family: "Press Start 2P", monospace;
+  font-size: 1rem;
   padding: 10px 20px;
   cursor: pointer;
   text-transform: uppercase;
   transition: background-color 0.2s ease, transform 0.1s ease;
 }
-button:hover { background-color: #162616; transform: scale(1.05); }
-button:active { background-color: #203520; }
+button:hover {
+  background-color: #162616;
+  transform: scale(1.05);
+}
+button:active {
+  background-color: #203520;
+}
 
-/* Retro Name Entry */
+/* ---------- Name Entry ---------- */
 .name-entry {
   display: flex;
   justify-content: center;
   margin: 15px 0;
-  font-size: 2.5rem;
+  font-size: 1.2rem;
   letter-spacing: 10px;
 }
 .letter {
@@ -204,17 +250,26 @@ button:active { background-color: #203520; }
   box-shadow: 0 0 6px #5f8f3d;
 }
 @keyframes lcdBlink {
-  0%, 60%, 100% { opacity: 1; }
-  30% { opacity: 0.35; }
+  0%,
+  60%,
+  100% {
+    opacity: 1;
+  }
+  30% {
+    opacity: 0.35;
+  }
 }
-.blink { animation: lcdBlink 0.8s infinite; }
+.blink {
+  animation: lcdBlink 0.8s infinite;
+}
 
+/* ---------- High Score List ---------- */
 .highscore-list {
   list-style: none;
   padding: 0;
   margin: 10px 0 20px 0;
   text-align: center;
-  font-size: 1.2rem;
+  font-size: 1rem;
   color: #9ad05b;
 }
 .highscore-list li {
@@ -223,10 +278,97 @@ button:active { background-color: #203520; }
   text-shadow: 0 0 2px #5f8f3d;
 }
 
-/* Responsive */
+/* ---------- HUD Slide + Fade-in Animation ---------- */
+@keyframes hudSlideIn {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -20px);
+    filter: brightness(0.6) blur(1px);
+  }
+  60% {
+    opacity: 1;
+    transform: translate(-50%, 4px);
+    filter: brightness(1.2);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+    filter: brightness(1);
+  }
+}
+
+/* Fade-in/out is handled by .active toggle */
+.hud.active {
+  animation: hudSlideIn 0.5s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+}
+
+/* ---------- High Score Glow Effect ---------- */
+@keyframes glowPulse {
+  0%, 100% {
+    text-shadow: 0 0 6px #b6e07a, 0 0 12px #9ad05b;
+    color: #b6e07a;
+  }
+  50% {
+    text-shadow: 0 0 2px #9ad05b, 0 0 4px #5f8f3d;
+    color: #9ad05b;
+  }
+}
+
+.highscore.glow {
+  animation: glowPulse 1s ease-in-out infinite;
+}
+
+/* ---------- CRT Overlay & Scanline Effect ---------- */
+.crt-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 9999;
+  background: 
+    repeating-linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.15) 0px,
+      rgba(0, 0, 0, 0.15) 1px,
+      rgba(0, 0, 0, 0) 2px
+    );
+  mix-blend-mode: overlay;
+  opacity: 0.25;
+  animation: crtFlicker 2.5s infinite;
+}
+
+@keyframes crtFlicker {
+  0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% {
+    opacity: 0.25;
+    filter: brightness(1);
+  }
+  20%, 22%, 24%, 55% {
+    opacity: 0.3;
+    filter: brightness(1.05);
+  }
+  50% {
+    opacity: 0.27;
+    filter: brightness(0.95);
+  }
+}
+
+
+
+
+/* ---------- Responsive ---------- */
 @media (max-width: 600px) {
-  .score { font-size: 1.5rem; }
-  .overlay h1, .overlay h2 { font-size: 2.2rem; }
-  .overlay p { font-size: 1.2rem; }
-  button { font-size: 1rem; padding: 8px 18px; }
+  .hud {
+    gap: 20px;
+    font-size: 0.7rem;
+  }
+  .overlay h1,
+  .overlay h2 {
+    font-size: 1.8rem;
+  }
+  button {
+    font-size: 0.8rem;
+    padding: 8px 16px;
+  }
 }
